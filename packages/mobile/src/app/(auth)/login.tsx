@@ -25,7 +25,7 @@ export default function LoginScreen() {
       setError(authErrorMessage(res.error));
       return;
     }
-    // El guard del root layout redirige a (app) al cambiar el status.
+    // El guard del root layout redirige a (tabs) al cambiar el status.
     await signIn(res.data.token, res.data.user);
   }
 

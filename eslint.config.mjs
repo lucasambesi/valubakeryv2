@@ -6,6 +6,7 @@ export default tseslint.config(
     ignores: [
       "node_modules/**",
       ".next/**",
+      ".claude/**",
       "dist/**",
       "packages/mobile/**",
       "lib/db/migrations/**",

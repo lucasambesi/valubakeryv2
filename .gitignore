@@ -23,3 +23,6 @@ web-build/
 .DS_Store
 Thumbs.db
 *.log
+
+# claude code (estado del agente + worktrees enlazados)
+.claude/

@@ -1,7 +1,7 @@
 /**
  * Sesión de la app: carga el token persistido al arrancar, valida contra
  * `/api/v1/me` y expone `signIn`/`signOut`. El root layout usa `status` para
- * decidir entre el grupo `(app)` (autenticado) y `(auth)` (login/registro).
+ * decidir entre el grupo `(tabs)` (autenticado) y `(auth)` (login/registro).
  */
 import type { SessionUser } from "@valubakery/shared/contracts/auth";
 import {
