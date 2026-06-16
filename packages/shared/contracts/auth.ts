@@ -34,11 +34,20 @@ export const resetPasswordInput = z.object({
 });
 export type ResetPasswordInput = z.infer<typeof resetPasswordInput>;
 
+// Sólo se invitan employees: el owner es quien crea el negocio al registrarse.
 export const inviteMemberInput = z.object({
   email: z.string().trim().email(),
-  role: z.enum(["owner", "employee"]),
 });
 export type InviteMemberInput = z.infer<typeof inviteMemberInput>;
+
+// El invitado crea su cuenta al aceptar; su email queda fijado por la invitación.
+export const acceptInvitationInput = z.object({
+  token: z.string().min(1),
+  username: z.string().trim().min(3).max(40),
+  password: z.string().min(8).max(200),
+  name: z.string().trim().max(120).optional(),
+});
+export type AcceptInvitationInput = z.infer<typeof acceptInvitationInput>;
 
 /** Lo que el guard del service layer resuelve desde la sesión. */
 export interface SessionUser {
@@ -46,4 +55,20 @@ export interface SessionUser {
   businessId: string;
   role: "owner" | "employee";
   username: string;
+}
+
+/** Respuesta de register / login / accept-invitation: access token + usuario. */
+export interface AuthSuccess {
+  token: string;
+  user: SessionUser;
+}
+
+/** Fila de la lista de miembros del negocio (E2.6, sólo `owner`). */
+export interface MemberSummary {
+  userId: string;
+  username: string;
+  email: string;
+  name: string | null;
+  role: "owner" | "employee";
+  joinedAt: string;
 }
