@@ -1,0 +1,25 @@
+# deps
+node_modules/
+
+# next
+.next/
+out/
+
+# expo
+.expo/
+dist/
+*.orig.*
+web-build/
+
+# build / cache
+*.tsbuildinfo
+.turbo/
+
+# env / secrets
+.env
+.env*.local
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.log
