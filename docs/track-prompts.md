@@ -88,3 +88,71 @@ REGLAS (críticas):
 
 Verificá: register/login con curl o desde la app (backend con `npm run dev` en la raíz); `npm test` para los tests de auth. Empezá leyendo E2 + el patrón del cimiento y proponé el flujo antes de codear.
 ```
+
+---
+
+# Ronda B — dominio (con T1 + T2 + T3 ya en main)
+
+Módulos de dominio, cada uno un *vertical slice* (contrato → backend → pantallas) en carpetas disjuntas. Épicas: **E5 Insumos+compras (T4)**, **E6 Recetario (T5)**, **E7 Productos (T6)**.
+
+```bash
+git worktree add ../valu-insumos   -b track/insumos
+git worktree add ../valu-recetas   -b track/recetas
+git worktree add ../valu-productos -b track/productos
+```
+
+> **Aprendizaje de la Ronda A:** las sesiones no usaron las ramas `track/*` (el UI quedó sin mergear). Cada prompt pide **mergear a `main` al terminar** (o avisar el nombre de la rama).
+
+## T4 · Insumos y compras (E5)
+
+```
+Sos un track paralelo de ValuBakery v2 (monorepo, worktree propio). Trabajás SOLO en el módulo de Insumos y compras: vertical slice (contrato + backend + pantallas).
+
+SETUP: en la raíz `npm install`; copiá el `.env.local` del repo principal (DATABASE_URL al Postgres local 5434 + AUTH_SECRET) y asegurate de que corra el contenedor (`docker start valubakery-pg`). Para mobile: `cd packages/mobile && npm install --install-links`. Backend con `npm run dev`.
+
+CONTEXTO (leé primero): docs/backlog.md → épica E5 "Insumos y compras"; docs/data-model.md + lib/db/schema/supplies.ts (tablas supply_categories, supplies, purchases, purchase_items, supply_price_history, stock_movements — YA existen, solo las consumís). Patrón del cimiento: lib/auth/guards.ts (requireActiveUser → {userId,businessId,role}), lib/http.ts (jsonOk/jsonError/parseBody), lib/db/scope.ts (scoped() multi-tenant), app/api/v1/me/route.ts (endpoint ejemplo). Front: UI kit en packages/mobile/src/components/ui (AppBar, ListRow, SearchBar, CategoryChips, PrimaryButton, BottomSheet, Stepper, Badge) + apiFetch + useSession.
+
+TU TRABAJO (E5):
+- Contrato `packages/shared/contracts/supplies.ts` (Zod in/out). CREALO (no existe aún).
+- Backend `lib/supplies/**` (lógica con uniones {ok}|{error}, TODO scopeado por businessId) + endpoints `app/api/v1/supplies/**` y `app/api/v1/purchases/**`: CRUD de insumos, categorías predefinidas editables, registrar compra (actualiza el precio del insumo + historial), stock SOLO para packaging.
+- Pantallas `packages/mobile/src/app/(tabs)/insumos/**` (reemplazá el placeholder insumos.tsx): lista con SearchBar + CategoryChips, alta/edición, detalle con historial de precio. Programá contra el contrato.
+
+REGLAS (críticas): tocás SOLO lib/supplies/**, app/api/v1/supplies/**, app/api/v1/purchases/**, packages/mobile/src/app/(tabs)/insumos* y CREÁS packages/shared/contracts/supplies.ts. NO toques el schema, schema/index, (tabs)/_layout.tsx, otros módulos ni el UI kit. NO corras drizzle-kit generate. NO agregues dependencias nuevas.
+ENTREGA: commits chicos; al cerrar cada historia MERGEÁ a main (o avisá tu rama). Verificá con curl/app + `npm test` + tsc en mobile. Proponé el contrato y los endpoints antes de codear.
+```
+
+## T5 · Recetario (E6)
+
+```
+Sos un track paralelo de ValuBakery v2 (monorepo, worktree propio). Trabajás SOLO en el módulo de Recetario: vertical slice (contrato + backend + pantallas).
+
+SETUP: igual que los demás (npm install en raíz; .env.local; docker start valubakery-pg; cd packages/mobile && npm install --install-links; backend con npm run dev).
+
+CONTEXTO (leé primero): docs/backlog.md → épica E6 "Recetario"; docs/data-model.md + lib/db/schema/recipes.ts (recipes [yield, kind base/final], recipe_ingredients, recipe_components recursivo — YA existen). El MOTOR DE COSTEO ya está: `packages/shared/costing` (recipeCost, conversiones, ciclos, desglose) — usalo para el costo en vivo, NO recalcules a mano. Patrón backend (guards/http/scope) + UI kit + apiFetch/useSession como en los otros tracks.
+
+TU TRABAJO (E6):
+- Contrato `packages/shared/contracts/recipes.ts` (Zod in/out). CREALO.
+- Backend `lib/recipes/**` + endpoints `app/api/v1/recipes/**`: CRUD de recetas, ingredientes (insumos), sub-recetas (componentes recursivos), rendimiento/merma. Todo scopeado por businessId. El costo lo calcula `packages/shared/costing`.
+- Pantallas `packages/mobile/src/app/(tabs)/recetas/**` (reemplazá el placeholder recetas.tsx): lista, editor de receta con CostCard "costo en vivo" + CostCompositionBar, agregar ingrediente/sub-receta vía BottomSheet+Stepper.
+
+REGLAS (críticas): tocás SOLO lib/recipes/**, app/api/v1/recipes/**, packages/mobile/src/app/(tabs)/recetas* y CREÁS packages/shared/contracts/recipes.ts. Consumís (read-only) packages/shared/costing + el UI kit. NO toques schema, schema/index, (tabs)/_layout.tsx, otros módulos. NO drizzle-kit generate. NO deps nuevas.
+ENTREGA: commits chicos; al cerrar cada historia MERGEÁ a main (o avisá tu rama). Verificá: curl/app + npm test + tsc mobile. Proponé contrato + endpoints antes de codear.
+```
+
+## T6 · Productos y precios (E7)
+
+```
+Sos un track paralelo de ValuBakery v2 (monorepo, worktree propio). Trabajás SOLO en el módulo de Productos y precios: vertical slice (contrato + backend + pantallas).
+
+SETUP: igual que los demás (npm install; .env.local; docker start valubakery-pg; cd packages/mobile && npm install --install-links; backend npm run dev).
+
+CONTEXTO (leé primero): docs/backlog.md → épica E7 "Productos y precios"; docs/data-model.md + lib/db/schema/products.ts (products [pricing_mode markup/margin], product_presentations [tamaños/quota], presentation_recipes, presentation_supplies — YA existen). El MOTOR DE COSTEO `packages/shared/costing` ya calcula productCost (capas insumos+packaging+labor+overhead) y suggestedPrice (markup/margen + redondeo) — usalo. Patrón backend + UI kit + apiFetch/useSession.
+
+TU TRABAJO (E7):
+- Contrato `packages/shared/contracts/products.ts` (Zod in/out). CREALO.
+- Backend `lib/products/**` + endpoints `app/api/v1/products/**`: CRUD de productos, presentaciones (tamaños), composición (recetas + insumos/packaging), mano de obra y overhead, modo de precio (markup/margen) y precio sugerido. Scopeado por businessId. Costo y precio vía `packages/shared/costing`.
+- Pantallas `packages/mobile/src/app/(tabs)/productos/**` (reemplazá el placeholder productos.tsx): lista, editor con desglose de costo (CostCard + CostCompositionBar), control de precio/margen, presentaciones.
+
+REGLAS (críticas): tocás SOLO lib/products/**, app/api/v1/products/**, packages/mobile/src/app/(tabs)/productos* y CREÁS packages/shared/contracts/products.ts. Consumís (read-only) packages/shared/costing + UI kit. NO toques schema, schema/index, (tabs)/_layout.tsx, otros módulos. NO drizzle-kit generate. NO deps nuevas.
+ENTREGA: commits chicos; al cerrar cada historia MERGEÁ a main (o avisá tu rama). Verificá: curl/app + npm test + tsc mobile. Proponé contrato + endpoints antes de codear.
+```
