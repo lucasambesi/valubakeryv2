@@ -32,6 +32,8 @@ export type {
   ComponentCost,
   Labor,
   LineCost,
+  MarginAlert,
+  MarginThresholds,
   Overhead,
   PackagingLine,
   PriceCost,
@@ -57,4 +59,4 @@ export {
   recipeCost,
 } from "./recipe";
 export { productCost } from "./product";
-export { applyRounding, suggestedPrice } from "./pricing";
+export { applyRounding, marginStatus, suggestedPrice } from "./pricing";

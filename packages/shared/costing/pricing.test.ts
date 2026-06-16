@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CostingError } from "./errors";
 import { cents } from "./money";
-import { applyRounding, suggestedPrice } from "./pricing";
+import { applyRounding, marginStatus, suggestedPrice } from "./pricing";
 
 describe("suggestedPrice — markup", () => {
   it("precio = costo × (1 + markup)", () => {
@@ -97,5 +97,28 @@ describe("bordes", () => {
     expect(() =>
       suggestedPrice(cents(-1), { mode: "markup", value: 0 }),
     ).toThrow(CostingError);
+  });
+});
+
+describe("marginStatus — alertas de margen", () => {
+  it("'ok' cuando el margen alcanza el umbral", () => {
+    const p = suggestedPrice(cents(1000), { mode: "margin", value: 0.5 }); // marginPct 0,5
+    expect(marginStatus(p, { lowMarginPct: 0.5 })).toBe("ok"); // 0,5 no es < 0,5
+    expect(marginStatus(p, { lowMarginPct: 0.3 })).toBe("ok");
+  });
+
+  it("'low' cuando el margen queda por debajo del umbral", () => {
+    const p = suggestedPrice(cents(1000), { mode: "markup", value: 0.5 }); // marginPct ≈ 0,333
+    expect(marginStatus(p, { lowMarginPct: 0.4 })).toBe("low");
+  });
+
+  it("'negative' cuando el precio no cubre el costo (ej. redondeo hacia abajo)", () => {
+    const p = suggestedPrice(
+      cents(1240),
+      { mode: "markup", value: 0 },
+      { step: 500, mode: "down" },
+    ); // 1240 → 1000, profit −240
+    expect(p.profit).toBe(-240);
+    expect(marginStatus(p, { lowMarginPct: 0 })).toBe("negative");
   });
 });

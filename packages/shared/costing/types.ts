@@ -94,6 +94,14 @@ export interface Rounding {
   mode?: "nearest" | "up" | "down"; // default "nearest"
 }
 
+/** Estado del margen de un producto, para alertas (E4 "alertas de margen"). */
+export type MarginAlert = "ok" | "low" | "negative";
+
+export interface MarginThresholds {
+  /** Margen mínimo deseado (fracción, ej. 0.3 = 30%). Por debajo → "low". */
+  lowMarginPct: number;
+}
+
 export interface Product {
   id: string;
   name: string;

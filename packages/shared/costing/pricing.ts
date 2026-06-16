@@ -9,7 +9,13 @@
 
 import { CostingError } from "./errors";
 import { cents, roundCents, type Money } from "./money";
-import type { PriceCost, Pricing, Rounding } from "./types";
+import type {
+  MarginAlert,
+  MarginThresholds,
+  PriceCost,
+  Pricing,
+  Rounding,
+} from "./types";
 
 /** Redondea un precio al paso "lindo" (ej. múltiplos de $50). */
 export function applyRounding(price: Money, rounding?: Rounding): Money {
@@ -65,4 +71,18 @@ export function suggestedPrice(
     markupPct,
     marginPct,
   };
+}
+
+/**
+ * Clasifica el margen de un precio para alertas: "negative" si no cubre el costo,
+ * "low" si está por debajo del margen deseado, "ok" si está en regla. El redondeo
+ * "down" puede dejar el precio por debajo del costo, de ahí el chequeo de profit.
+ */
+export function marginStatus(
+  price: PriceCost,
+  thresholds: MarginThresholds,
+): MarginAlert {
+  if (price.profit < 0) return "negative";
+  if (price.marginPct < thresholds.lowMarginPct) return "low";
+  return "ok";
 }
