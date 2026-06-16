@@ -46,8 +46,15 @@ export type {
   Rounding,
   Supply,
   UnitCost,
+  Yield,
 } from "./types";
 
-export { componentCost, costRecipe, lineCost, recipeCost } from "./recipe";
+export {
+  componentCost,
+  costOf,
+  costRecipe,
+  lineCost,
+  recipeCost,
+} from "./recipe";
 export { productCost } from "./product";
 export { applyRounding, suggestedPrice } from "./pricing";

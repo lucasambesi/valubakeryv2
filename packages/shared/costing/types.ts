@@ -44,11 +44,14 @@ export interface RecipeComponent {
   qty: Quantity;
 }
 
+/** Rendimiento de una receta: cuánto produce (peso, volumen o unidades). */
+export type Yield = Quantity;
+
 export interface Recipe {
   id: string;
   name: string;
   /** Rendimiento (peso/volumen/unidades). value > 0, si no → ZERO_YIELD. */
-  yield: Quantity;
+  yield: Yield;
   /** Tiempo de preparación del batch. Dato del dominio; el motor no lo prorratea a labor. */
   prepMinutes?: number;
   /** Merma global de la receta (evaporación, recortes) como recargo. */
@@ -131,7 +134,7 @@ export interface ComponentCost {
 export interface RecipeCost {
   recipeId: string;
   name: string;
-  yield: Quantity;
+  yield: Yield;
   ingredients: LineCost[];
   components: ComponentCost[];
   /** Ingredientes + sub-recetas, antes de merma de receta. */

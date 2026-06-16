@@ -8,7 +8,7 @@
  */
 
 import { CostingError } from "./errors";
-import { addCents, roundCents } from "./money";
+import { addCents, roundCents, type Money } from "./money";
 import { convert, toBase, type Quantity } from "./units";
 import type {
   ComponentCost,
@@ -16,6 +16,7 @@ import type {
   Recipe,
   RecipeCost,
   RecipeLine,
+  Yield,
 } from "./types";
 
 /** Costo de una línea de ingrediente (con conversión de unidad + merma). */
@@ -160,16 +161,14 @@ export function componentCost(
   memo: Map<string, RecipeCost>,
 ): ComponentCost {
   const breakdown = costRecipe(child, path, memo);
-  // convert valida dimensión contra el rendimiento de la hija (si no, lanza).
-  const used = convert(qty, child.yield.unit);
-  if (used.value < 0) {
+  const fraction = fractionOf(qty, child.yield);
+  if (fraction < 0) {
     throw new CostingError(
       "NEGATIVE_VALUE",
       `Cantidad negativa (${qty.value}) de la sub-receta "${child.name}"`,
       { recipeId: child.id },
     );
   }
-  const fraction = used.value / child.yield.value;
   const cost = roundCents(breakdown.total * fraction);
 
   return {
@@ -181,4 +180,30 @@ export function componentCost(
     cost,
     breakdown,
   };
+}
+
+/**
+ * Fracción del batch que representa `qty` respecto del rendimiento. `convert`
+ * valida que sean de la misma dimensión (si no, lanza INCOMPATIBLE_UNITS).
+ */
+function fractionOf(qty: Quantity, recipeYield: Yield): number {
+  const used = convert(qty, recipeYield.unit);
+  return used.value / recipeYield.value;
+}
+
+/**
+ * Costo de producir `qty` de una receta ya costeada: el "costo por porción / por
+ * unidad / por kilo". `qty` debe ser de la misma dimensión que el rendimiento
+ * (pedir por kg algo que rinde en unidades es INCOMPATIBLE_UNITS, a propósito).
+ */
+export function costOf(rc: RecipeCost, qty: Quantity): Money {
+  const fraction = fractionOf(qty, rc.yield);
+  if (fraction < 0) {
+    throw new CostingError(
+      "NEGATIVE_VALUE",
+      `Cantidad negativa (${qty.value}) para "${rc.name}"`,
+      { recipeId: rc.recipeId },
+    );
+  }
+  return roundCents(rc.total * fraction);
 }

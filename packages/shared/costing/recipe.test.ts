@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CostingError } from "./errors";
 import { cents } from "./money";
-import { lineCost, recipeCost } from "./recipe";
+import { costOf, lineCost, recipeCost } from "./recipe";
 import type { Recipe, Supply } from "./types";
 
 // Insumos de prueba (costo por unidad base, vía `per`).
@@ -76,6 +76,20 @@ describe("lineCost", () => {
       expect.unreachable("debía lanzar");
     } catch (e) {
       expect((e as CostingError).code).toBe("INCOMPATIBLE_UNITS");
+    }
+  });
+
+  it("lanza NEGATIVE_VALUE si el costo unitario tiene per ≤ 0", () => {
+    const roto: Supply = {
+      id: "roto",
+      name: "Roto",
+      unitCost: { cents: cents(1000), per: { value: 0, unit: "kg" } },
+    };
+    try {
+      lineCost({ supply: roto, qty: { value: 1, unit: "g" } });
+      expect.unreachable("debía lanzar");
+    } catch (e) {
+      expect((e as CostingError).code).toBe("NEGATIVE_VALUE");
     }
   });
 });
@@ -237,5 +251,131 @@ describe("recipeCost", () => {
     };
     const rc = recipeCost(top);
     expect(rc.total).toBe(150);
+  });
+
+  it("lanza NEGATIVE_VALUE ante merma de receta negativa", () => {
+    const r: Recipe = {
+      id: "nm",
+      name: "Merma negativa",
+      yield: { value: 1, unit: "kg" },
+      wastePct: -0.1,
+      lines: [{ supply: sugar, qty: { value: 100, unit: "g" } }],
+      components: [],
+    };
+    try {
+      recipeCost(r);
+      expect.unreachable("debía lanzar");
+    } catch (e) {
+      expect((e as CostingError).code).toBe("NEGATIVE_VALUE");
+    }
+  });
+
+  it("lanza NEGATIVE_VALUE ante cantidad negativa de una sub-receta", () => {
+    const child: Recipe = {
+      id: "child",
+      name: "Hija",
+      yield: { value: 1, unit: "kg" },
+      lines: [{ supply: sugar, qty: { value: 100, unit: "g" } }],
+      components: [],
+    };
+    const parent: Recipe = {
+      id: "parent",
+      name: "Madre",
+      yield: { value: 1, unit: "unit" },
+      lines: [],
+      components: [{ recipe: child, qty: { value: -1, unit: "kg" } }],
+    };
+    try {
+      recipeCost(parent);
+      expect.unreachable("debía lanzar");
+    } catch (e) {
+      expect((e as CostingError).code).toBe("NEGATIVE_VALUE");
+    }
+  });
+
+  it("lanza INCOMPATIBLE_UNITS si la sub-receta se usa en otra dimensión", () => {
+    const child: Recipe = {
+      id: "child",
+      name: "Hija (rinde en kg)",
+      yield: { value: 1, unit: "kg" },
+      lines: [{ supply: sugar, qty: { value: 100, unit: "g" } }],
+      components: [],
+    };
+    const parent: Recipe = {
+      id: "parent",
+      name: "Madre",
+      yield: { value: 1, unit: "unit" },
+      lines: [],
+      components: [{ recipe: child, qty: { value: 200, unit: "ml" } }], // ml vs kg
+    };
+    try {
+      recipeCost(parent);
+      expect.unreachable("debía lanzar");
+    } catch (e) {
+      expect((e as CostingError).code).toBe("INCOMPATIBLE_UNITS");
+    }
+  });
+});
+
+describe("costOf — costo por porción / unidad / kilo", () => {
+  const relleno: Recipe = {
+    id: "relleno",
+    name: "Relleno",
+    yield: { value: 1, unit: "kg" }, // total 900 (500 harina + 400 azúcar)
+    lines: [
+      { supply: flour, qty: { value: 500, unit: "g" } },
+      { supply: sugar, qty: { value: 200, unit: "g" } },
+    ],
+    components: [],
+  };
+
+  it("prorratea por cualquier cantidad de la misma dimensión", () => {
+    const rc = recipeCost(relleno);
+    expect(costOf(rc, { value: 1, unit: "kg" })).toBe(900);
+    expect(costOf(rc, { value: 250, unit: "g" })).toBe(225);
+    expect(costOf(rc, { value: 100, unit: "g" })).toBe(90);
+  });
+
+  it("da el costo por unidad cuando el rendimiento es en unidades", () => {
+    const cupcakes: Recipe = {
+      id: "cup",
+      name: "Cupcakes",
+      yield: { value: 24, unit: "unit" }, // total 1200
+      lines: [
+        {
+          supply: {
+            id: "mezcla",
+            name: "Mezcla",
+            unitCost: { cents: cents(1200), per: { value: 1, unit: "kg" } },
+          },
+          qty: { value: 1, unit: "kg" },
+        },
+      ],
+      components: [],
+    };
+    const rc = recipeCost(cupcakes);
+    expect(rc.total).toBe(1200);
+    expect(costOf(rc, { value: 1, unit: "unit" })).toBe(50); // por cupcake
+    expect(costOf(rc, { value: 6, unit: "unit" })).toBe(300); // media docena
+  });
+
+  it("pedir otra dimensión es INCOMPATIBLE_UNITS (no se inventa el dato)", () => {
+    const rc = recipeCost(relleno); // rinde en kg
+    try {
+      costOf(rc, { value: 1, unit: "unit" });
+      expect.unreachable("debía lanzar");
+    } catch (e) {
+      expect((e as CostingError).code).toBe("INCOMPATIBLE_UNITS");
+    }
+  });
+
+  it("rechaza cantidad negativa", () => {
+    const rc = recipeCost(relleno);
+    try {
+      costOf(rc, { value: -1, unit: "kg" });
+      expect.unreachable("debía lanzar");
+    } catch (e) {
+      expect((e as CostingError).code).toBe("NEGATIVE_VALUE");
+    }
   });
 });
