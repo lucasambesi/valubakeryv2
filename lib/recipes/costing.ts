@@ -73,11 +73,14 @@ export interface SupplyCostRow {
   defaultWastePct: number;
 }
 
+// `ReadonlyMap` (covariante en el valor): deja que el service pase filas "ricas"
+// (FullRecipeRow ⊇ RecipeRow) sin chocar con la invariancia de `Map`. El costeo
+// sólo lee estos mapas.
 export interface RecipeData {
-  recipesById: Map<string, RecipeRow>;
-  ingredientsByRecipe: Map<string, IngredientRow[]>;
-  componentsByRecipe: Map<string, ComponentRow[]>;
-  suppliesById: Map<string, SupplyCostRow>;
+  recipesById: ReadonlyMap<string, RecipeRow>;
+  ingredientsByRecipe: ReadonlyMap<string, IngredientRow[]>;
+  componentsByRecipe: ReadonlyMap<string, ComponentRow[]>;
+  suppliesById: ReadonlyMap<string, SupplyCostRow>;
 }
 
 // ─── Armado del árbol del motor (recursivo, con detección de ciclos) ─────────
